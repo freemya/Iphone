@@ -303,6 +303,25 @@ public partial class MainWindow : Window
         }
     }
 
+    private async void RefreshIpAndAddress_Click(object sender, RoutedEventArgs e)
+    {
+        var ip = GetLanAddress();
+        if (string.IsNullOrWhiteSpace(ip))
+        {
+            IpInputBox.Text = "";
+            AddressBox.Text = "获取不到本机局域网 IP";
+            _address = "";
+            LogBox.Text = "获取不到本机局域网 IPv4 地址。请确认电脑已连接 Wi-Fi 或以太网，然后重试；也可以手动输入 IPv4 地址。";
+            MessageBox.Show("获取不到本机局域网 IP 地址。请检查网络连接，或在 IP 输入框中手动填写 IPv4 地址。",
+                "获取 IP 失败", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        IpInputBox.Text = ip;
+        LogBox.Text = $"已获取本机局域网 IP：{ip}\r\n正在重新启动服务并生成访问地址……";
+        await StartServerAsync();
+    }
+
     private void TokenModeBox_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
     {
         if (TokenInputBox is not null)
