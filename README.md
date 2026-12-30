@@ -9,8 +9,11 @@ Windows 10/11 desktop utility for transferring files between an iPhone and a Win
 - Download files from the PC to the iPhone through Safari.
 - Received files are stored in Documents/iPhoneWiFiReceived.
 
+## Download and prerequisites
+The EXE is intentionally published as a small framework-dependent file. Before launching it, install both Microsoft .NET 8 Desktop Runtime (x64) and ASP.NET Core 8 Runtime (x64). These are free Microsoft runtime components. The EXE itself does not bundle those runtimes.
+
 ## Build
-GitHub Actions builds a self-contained Windows x64 EXE on every push to main and publishes it as release v0.1.0.
+GitHub Actions builds a Windows x64 single-file EXE on every push to main and replaces the asset in release v0.1.0.
 
 ## Limitations
 iOS only exposes files/photos that the user explicitly selects or shares. This is not a full-device backup utility and cannot read another app's private data (for example, WeChat data). Full iPhone backups require Apple's supported backup/pairing mechanisms.
