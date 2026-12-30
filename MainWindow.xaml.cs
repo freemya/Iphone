@@ -1,0 +1,96 @@
+using System.Net;
+using System.Net.NetworkInformation;
+using System.Net.Sockets;
+using System.Security.Cryptography;
+using System.Windows;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.FileProviders;
+
+namespace iPhoneWifiTransfer;
+
+public partial class MainWindow : Window
+{
+    private WebApplication? _server;
+    private string _token = "";
+    private string _address = "";
+    private readonly string _receiveFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "iPhoneWiFiReceived");
+
+    public MainWindow()
+    {
+        InitializeComponent();
+        Loaded += async (_, _) => await StartServerAsync();
+        Closed += async (_, _) => { if (_server is not null) { await _server.StopAsync(); await _server.DisposeAsync(); } };
+    }
+
+    private static string NewToken() => Convert.ToHexString(RandomNumberGenerator.GetBytes(16)).ToLowerInvariant();
+
+    private static string? GetLanAddress()
+    {
+        foreach (var ni in NetworkInterface.GetAllNetworkInterfaces().Where(n => n.OperationalStatus == OperationalStatus.Up))
+            foreach (var ua in ni.GetIPProperties().UnicastAddresses)
+                if (ua.Address.AddressFamily == AddressFamily.InterNetwork && !IPAddress.IsLoopback(ua.Address))
+                    return ua.Address.ToString();
+        return null;
+    }
+
+    private async Task StartServerAsync()
+    {
+        try
+        {
+            if (_server is not null) { await _server.StopAsync(); await _server.DisposeAsync(); }
+            Directory.CreateDirectory(_receiveFolder);
+            _token = NewToken();
+            var builder = WebApplication.CreateBuilder();
+            builder.WebHost.UseKestrel().UseUrls("http://0.0.0.0:8765");
+            var app = builder.Build();
+            var webRoot = Path.Combine(AppContext.BaseDirectory, "wwwroot");
+            app.UseDefaultFiles(new DefaultFilesOptions { FileProvider = new PhysicalFileProvider(webRoot) });
+            app.UseStaticFiles(new StaticFileOptions { FileProvider = new PhysicalFileProvider(webRoot) });
+            app.MapPost("/upload", async (HttpRequest request) =>
+            {
+                if (request.Query["token"] != _token) return Results.Unauthorized();
+                if (!request.HasFormContentType) return Results.BadRequest("Expected multipart form.");
+                var form = await request.ReadFormAsync();
+                if (form.Files.Count == 0) return Results.BadRequest("No file selected.");
+                foreach (var file in form.Files)
+                {
+                    var safeName = Path.GetFileName(file.FileName);
+                    if (string.IsNullOrWhiteSpace(safeName)) safeName = "upload.bin";
+                    var destination = Path.Combine(_receiveFolder, $"{DateTime.Now:yyyyMMdd_HHmmss}_{Guid.NewGuid():N}_{safeName}");
+                    await using var output = File.Create(destination);
+                    await file.CopyToAsync(output);
+                }
+                return Results.Ok(new { message = $"已接收 {form.Files.Count} 个文件" });
+            });
+            app.MapGet("/files", (HttpRequest request) =>
+            {
+                if (request.Query["token"] != _token) return Results.Unauthorized();
+                return Results.Json(Directory.GetFiles(_receiveFolder).Select(p => new { name = Path.GetFileName(p), size = new FileInfo(p).Length }).ToArray());
+            });
+            app.MapGet("/download/{name}", (HttpRequest request, string name) =>
+            {
+                if (request.Query["token"] != _token) return Results.Unauthorized();
+                var safeName = Path.GetFileName(name);
+                var path = Path.Combine(_receiveFolder, safeName);
+                return File.Exists(path) ? Results.File(path, "application/octet-stream", safeName) : Results.NotFound();
+            });
+            await app.StartAsync();
+            _server = app;
+            var ip = GetLanAddress();
+            _address = ip is null ? "未检测到局域网 IP，请检查 Wi-Fi 连接" : $"http://{ip}:8765/?token={_token}";
+            AddressBox.Text = _address;
+            LogBox.Text = $"服务已启动，端口 8765。\r\n接收目录：{_receiveFolder}\r\n\r\n请在 iPhone Safari 打开上方地址。\r\n如果 Windows 防火墙弹出提示，请允许专用网络访问。";
+        }
+        catch (Exception ex)
+        {
+            AddressBox.Text = "启动失败";
+            LogBox.Text = ex.ToString();
+            MessageBox.Show(ex.Message, "启动失败", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private void CopyAddress_Click(object sender, RoutedEventArgs e) { if (!string.IsNullOrWhiteSpace(_address)) Clipboard.SetText(_address); }
+    private async void Restart_Click(object sender, RoutedEventArgs e) => await StartServerAsync();
+}
