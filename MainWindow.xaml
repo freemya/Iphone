@@ -11,6 +11,7 @@
       <TextBox x:Name="AddressBox" Margin="0,8,0,0" FontSize="18" IsReadOnly="True" Padding="8" Text="正在启动..."/>
       <TextBlock Text="电脑局域网 IPv4 地址（可手动修改）" FontWeight="SemiBold" Margin="0,14,0,4"/>
       <TextBox x:Name="IpInputBox" Margin="0,4,0,0" Padding="8" FontSize="15" ToolTip="输入电脑当前连接网络的 IPv4 地址，例如 192.168.0.101"/>
+      <Button Content="获取本机 IP 并生成访问地址" Margin="0,8,0,0" Padding="12,7" HorizontalAlignment="Left" Click="RefreshIpAndAddress_Click"/>
       <TextBlock Text="连接码模式" FontWeight="SemiBold" Margin="0,14,0,4"/>
       <ComboBox x:Name="TokenModeBox" SelectedIndex="0" SelectionChanged="TokenModeBox_SelectionChanged" Padding="7">
         <ComboBoxItem Content="自动变化（每次启动生成 8 位短码）"/>
