@@ -142,9 +142,9 @@ public partial class App : Application
 
     private static async Task RemoveOwnedFirewallRulesAsync()
     {
-        await RunNetshAsync($"advfirewall firewall delete rule name=\\"{FirewallRuleName}\\"");
+        await RunNetshAsync($"advfirewall firewall delete rule name=\"{FirewallRuleName}\"");
         // Also remove the rule name used by the earlier manual/legacy setup.
-        await RunNetshAsync($"advfirewall firewall delete rule name=\\"{LegacyFirewallRuleName}\\"");
+        await RunNetshAsync($"advfirewall firewall delete rule name=\"{LegacyFirewallRuleName}\"");
     }
 
     private static async Task<int> RunNetshAsync(string arguments)
