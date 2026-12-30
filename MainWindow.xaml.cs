@@ -264,7 +264,9 @@ public partial class MainWindow : Window
                     : Results.NotFound();
             });
 
-            MapChatApi(app);\n\n            await app.StartAsync();
+            MapChatApi(app);
+
+            await app.StartAsync();
             _server = app;
             StartChatPolling();
 
