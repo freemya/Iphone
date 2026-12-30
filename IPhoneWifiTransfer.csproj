@@ -8,9 +8,13 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>iPhoneWifiTransfer</AssemblyName>
     <RootNamespace>iPhoneWifiTransfer</RootNamespace>
+    <ApplicationIcon>Assets\AppIcon.ico</ApplicationIcon>
+    <GenerateEmbeddedFilesManifest>true</GenerateEmbeddedFilesManifest>
   </PropertyGroup>
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
-    <Content Include="wwwroot\**\*" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <PackageReference Include="Microsoft.Extensions.FileProviders.Embedded" Version="10.0.0" />
+    <Resource Include="Assets\AppIcon.ico" />
+    <EmbeddedResource Include="wwwroot\**\*" />
   </ItemGroup>
 </Project>

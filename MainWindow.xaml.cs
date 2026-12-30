@@ -14,6 +14,7 @@ namespace iPhoneWifiTransfer;
 public partial class MainWindow : Window
 {
     private WebApplication? _server;
+    private IFileProvider? _webRoot;
     private string _token = "";
     private string _address = "";
     private readonly string _receiveFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "iPhoneWiFiReceived");
@@ -22,7 +23,7 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         Loaded += async (_, _) => await StartServerAsync();
-        Closed += async (_, _) => { if (_server is not null) { await _server.StopAsync(); await _server.DisposeAsync(); } };
+        Closed += async (_, _) => { if (_server is not null) { await _server.StopAsync(); await _server.DisposeAsync(); } }
     }
 
     private static string NewToken() => Convert.ToHexString(RandomNumberGenerator.GetBytes(16)).ToLowerInvariant();
@@ -46,9 +47,13 @@ public partial class MainWindow : Window
             var builder = WebApplication.CreateBuilder();
             builder.WebHost.UseKestrel().UseUrls("http://0.0.0.0:8765");
             var app = builder.Build();
-            var webRoot = Path.Combine(AppContext.BaseDirectory, "wwwroot");
-            app.UseDefaultFiles(new DefaultFilesOptions { FileProvider = new PhysicalFileProvider(webRoot) });
-            app.UseStaticFiles(new StaticFileOptions { FileProvider = new PhysicalFileProvider(webRoot) });
+
+            // wwwroot is embedded into the EXE at publish time. This avoids relying on
+            // an external wwwroot folder beside a single-file deployment.
+            _webRoot = new ManifestEmbeddedFileProvider(typeof(App).Assembly, "wwwroot");
+            app.UseDefaultFiles(new DefaultFilesOptions { FileProvider = _webRoot });
+            app.UseStaticFiles(new StaticFileOptions { FileProvider = _webRoot });
+
             app.MapPost("/upload", async (HttpRequest request) =>
             {
                 if (request.Query["token"] != _token) return Results.Unauthorized();
