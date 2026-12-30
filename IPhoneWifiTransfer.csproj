@@ -9,6 +9,7 @@
     <AssemblyName>iPhoneWifiTransfer</AssemblyName>
     <RootNamespace>iPhoneWifiTransfer</RootNamespace>
     <ApplicationIcon>Assets\AppIcon.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
     <GenerateEmbeddedFilesManifest>true</GenerateEmbeddedFilesManifest>
   </PropertyGroup>
   <ItemGroup>
