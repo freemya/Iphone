@@ -266,6 +266,7 @@ public partial class MainWindow : Window
 
             MapChatApi(app);\n\n            await app.StartAsync();
             _server = app;
+            StartChatPolling();
 
             _address = $"http://{ip}:{ServerPort}/?token={_token}";
             AddressBox.Text = _address;
