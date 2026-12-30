@@ -60,6 +60,7 @@ public partial class MainWindow : Window
 
             try
             {
+                _chatTimer?.Stop();
                 if (_server is not null)
                 {
                     using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(8));
