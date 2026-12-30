@@ -15,7 +15,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 8.0.x
+          dotnet-version: 10.0.x
       - name: Publish small framework-dependent single-file EXE
         run: dotnet publish IPhoneWifiTransfer.csproj -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -o publish
       - name: Publish release asset
@@ -24,10 +24,10 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           gh release upload v0.1.0 publish/iPhoneWifiTransfer.exe --clobber
-          gh release edit v0.1.0 --notes "Smaller framework-dependent Windows x64 build. Install .NET 8 Desktop Runtime and ASP.NET Core Runtime before launching. See README for details and iOS limitations."
+          gh release edit v0.1.0 --notes "Framework-dependent Windows x64 build targeting .NET 10. Install .NET 10 Desktop Runtime and ASP.NET Core 10 Runtime before launching. See README for details and iOS limitations."
       - uses: actions/upload-artifact@v4
         with:
-          name: iPhoneWifiTransfer-win-x64
+          name: iPhoneWifiTransfer-net10-win-x64
           path: publish/iPhoneWifiTransfer.exe
           if-no-files-found: error
           retention-days: 30
