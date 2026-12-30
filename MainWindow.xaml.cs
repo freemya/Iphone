@@ -22,6 +22,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        IpInputBox.Text = GetInitialIp();
         Loaded += async (_, _) => await StartServerAsync();
         Closed += async (_, _) =>
         {
@@ -78,17 +79,61 @@ public partial class MainWindow : Window
 
     private static string? GetLanAddress()
     {
-        foreach (var ni in NetworkInterface.GetAllNetworkInterfaces().Where(n => n.OperationalStatus == OperationalStatus.Up))
-            foreach (var ua in ni.GetIPProperties().UnicastAddresses)
-                if (ua.Address.AddressFamily == AddressFamily.InterNetwork && !IPAddress.IsLoopback(ua.Address))
-                    return ua.Address.ToString();
-        return null;
+        var candidates = NetworkInterface.GetAllNetworkInterfaces()
+            .Where(ni => ni.OperationalStatus == OperationalStatus.Up
+                && ni.NetworkInterfaceType != NetworkInterfaceType.Loopback
+                && ni.NetworkInterfaceType != NetworkInterfaceType.Tunnel)
+            .SelectMany(ni => ni.GetIPProperties().UnicastAddresses
+                .Where(ua => ua.Address.AddressFamily == AddressFamily.InterNetwork
+                    && !IPAddress.IsLoopback(ua.Address))
+                .Select(ua => new
+                {
+                    Address = ua.Address,
+                    HasGateway = ni.GetIPProperties().GatewayAddresses.Any(g =>
+                        g.Address.AddressFamily == AddressFamily.InterNetwork
+                        && !g.Address.Equals(IPAddress.Any))
+                }))
+            .OrderByDescending(x => x.HasGateway)
+            .ToList();
+
+        return candidates.FirstOrDefault()?.Address.ToString();
+    }
+
+    private static string GetSettingsFolder() => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "iPhoneWifiTransfer");
+
+    private static string GetInitialIp()
+    {
+        var ipFile = Path.Combine(GetSettingsFolder(), "ip.txt");
+        if (File.Exists(ipFile))
+        {
+            var saved = File.ReadAllText(ipFile).Trim();
+            if (IPAddress.TryParse(saved, out var parsed)
+                && parsed.AddressFamily == AddressFamily.InterNetwork)
+                return saved;
+        }
+
+        return GetLanAddress() ?? "";
+    }
+
+    private string ResolveIpAddress()
+    {
+        var entered = IpInputBox.Text.Trim();
+        if (!IPAddress.TryParse(entered, out var parsed)
+            || parsed.AddressFamily != AddressFamily.InterNetwork)
+            throw new InvalidOperationException("请输入有效的 IPv4 地址，例如 192.168.0.101。");
+
+        Directory.CreateDirectory(GetSettingsFolder());
+        File.WriteAllText(Path.Combine(GetSettingsFolder(), "ip.txt"), entered);
+        return parsed.ToString();
     }
 
     private async Task StartServerAsync()
     {
         try
         {
+            var ip = ResolveIpAddress();
             _token = ResolveToken();
 
             if (_server is not null)
@@ -148,10 +193,7 @@ public partial class MainWindow : Window
             await app.StartAsync();
             _server = app;
 
-            var ip = GetLanAddress();
-            _address = ip is null
-                ? "未检测到局域网 IP，请检查 Wi-Fi 连接"
-                : $"http://{ip}:8765/?token={_token}";
+            _address = $"http://{ip}:8765/?token={_token}";
 
             AddressBox.Text = _address;
             LogBox.Text = $"服务已启动，端口 8765。\r\n连接短码：{_token}\r\n接收目录：{_receiveFolder}\r\n\r\n请在 iPhone Safari 打开上方地址。\r\n如果 Windows 防火墙弹出提示，请允许专用网络访问。";
