@@ -31,6 +31,6 @@
       </WrapPanel>
     </StackPanel></Border>
     <GroupBox Grid.Row="3" Header="运行状态" Padding="12"><TextBox x:Name="LogBox" IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" BorderThickness="0"/></GroupBox>
-    <TextBlock Grid.Row="4" Margin="0,12,0,0" Foreground="Gray" Text="启动时自动开放局域网端口，关闭软件时自动移除规则。设置保存在 EXE 同目录 settings.json。"/>
+    <TextBlock Grid.Row="4" Margin="0,12,0,0" Foreground="Gray" Text="主程序以普通权限运行；仅防火墙助手申请管理员权限。关闭或异常退出时自动清理服务与防火墙规则。设置保存在 EXE 同目录 settings.json。"/>
   </Grid>
 </Window>
