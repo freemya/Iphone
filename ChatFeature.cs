@@ -32,10 +32,7 @@ public partial class MainWindow
         var message = ChatInputBox.Text.Trim();
         if (message.Length == 0) return;
         if (message.Length > 1000) { ChatStatusText.Text = "消息不能超过 1000 个字符。"; return; }
-        var sent = ChatStore.Add("电脑", message);
-        _lastChatId = Math.Max(_lastChatId, sent.Id);
-        ChatMessagesBox.AppendText($"[{sent.Time:HH:mm:ss}] {sent.Sender}：{sent.Text}{Environment.NewLine}{Environment.NewLine}");
-        ChatMessagesBox.ScrollToEnd();
+        ChatStore.Add("电脑", message);
         ChatInputBox.Clear();
     }
 
