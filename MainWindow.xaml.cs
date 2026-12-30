@@ -224,7 +224,7 @@ public partial class MainWindow : Window
     private void OpenFolder_Click(object sender, RoutedEventArgs e)
     {
         Directory.CreateDirectory(_receiveFolder);
-        Process.Start(new ProcessStartInfo("explorer.exe", $"\\"{_receiveFolder}\\"") { UseShellExecute = true });
+        Process.Start(new ProcessStartInfo("explorer.exe", $"\"{_receiveFolder}\"") { UseShellExecute = true });
     }
 
     private async Task StartServerAsync()
