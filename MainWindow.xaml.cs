@@ -33,7 +33,48 @@ public partial class MainWindow : Window
         };
     }
 
-    private static string NewToken() => Convert.ToHexString(RandomNumberGenerator.GetBytes(16)).ToLowerInvariant();
+    private static string NewShortToken()
+    {
+        const string alphabet = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+        return new string(Enumerable.Range(0, 8)
+            .Select(_ => alphabet[RandomNumberGenerator.GetInt32(alphabet.Length)])
+            .ToArray());
+    }
+
+    private static bool IsValidToken(string value) =>
+        value.Length is >= 4 and <= 16 && value.All(char.IsLetterOrDigit);
+
+    private string ResolveToken()
+    {
+        switch (TokenModeBox.SelectedIndex)
+        {
+            case 1: // Fixed: keep the generated code between launches.
+            {
+                var settingsFolder = Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                    "iPhoneWifiTransfer");
+                var tokenFile = Path.Combine(settingsFolder, "token.txt");
+                Directory.CreateDirectory(settingsFolder);
+
+                var saved = File.Exists(tokenFile) ? File.ReadAllText(tokenFile).Trim() : "";
+                if (!IsValidToken(saved))
+                {
+                    saved = NewShortToken();
+                    File.WriteAllText(tokenFile, saved);
+                }
+                return saved;
+            }
+            case 2: // Manual
+            {
+                var entered = TokenInputBox.Text.Trim();
+                if (!IsValidToken(entered))
+                    throw new InvalidOperationException("手动短码需为 4–16 位英文字母或数字，不能包含空格或符号。");
+                return entered;
+            }
+            default: // Automatic: generate a new short code each time the server starts.
+                return NewShortToken();
+        }
+    }
 
     private static string? GetLanAddress()
     {
@@ -48,6 +89,8 @@ public partial class MainWindow : Window
     {
         try
         {
+            _token = ResolveToken();
+
             if (_server is not null)
             {
                 await _server.StopAsync();
@@ -56,7 +99,6 @@ public partial class MainWindow : Window
             }
 
             Directory.CreateDirectory(_receiveFolder);
-            _token = NewToken();
 
             var builder = WebApplication.CreateBuilder();
             builder.WebHost.UseKestrel().UseUrls("http://0.0.0.0:8765");
@@ -112,13 +154,22 @@ public partial class MainWindow : Window
                 : $"http://{ip}:8765/?token={_token}";
 
             AddressBox.Text = _address;
-            LogBox.Text = $"服务已启动，端口 8765。\r\n接收目录：{_receiveFolder}\r\n\r\n请在 iPhone Safari 打开上方地址。\r\n如果 Windows 防火墙弹出提示，请允许专用网络访问。";
+            LogBox.Text = $"服务已启动，端口 8765。\r\n连接短码：{_token}\r\n接收目录：{_receiveFolder}\r\n\r\n请在 iPhone Safari 打开上方地址。\r\n如果 Windows 防火墙弹出提示，请允许专用网络访问。";
         }
         catch (Exception ex)
         {
             AddressBox.Text = "启动失败";
             LogBox.Text = ex.ToString();
             MessageBox.Show(ex.Message, "启动失败", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private void TokenModeBox_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+    {
+        if (TokenInputBox is not null)
+        {
+            TokenInputBox.IsEnabled = TokenModeBox.SelectedIndex == 2;
+            TokenInputBox.Visibility = TokenModeBox.SelectedIndex == 2 ? Visibility.Visible : Visibility.Collapsed;
         }
     }
 

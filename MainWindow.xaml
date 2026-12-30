@@ -1,4 +1,4 @@
-<Window x:Class="iPhoneWifiTransfer.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="iPhone Wi-Fi Transfer" Icon="Assets/AppIcon.ico" Height="520" Width="760" MinHeight="460" MinWidth="650" WindowStartupLocation="CenterScreen">
+<Window x:Class="iPhoneWifiTransfer.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="iPhone Wi-Fi Transfer" Icon="Assets/AppIcon.ico" Height="570" Width="760" MinHeight="500" MinWidth="650" WindowStartupLocation="CenterScreen">
   <Grid Margin="24">
     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
@@ -9,7 +9,14 @@
     <Border Grid.Row="2" Margin="0,18,0,12" Padding="16" Background="#F0F5FA" CornerRadius="8"><StackPanel>
       <TextBlock Text="iPhone 访问地址" FontWeight="SemiBold"/>
       <TextBox x:Name="AddressBox" Margin="0,8,0,0" FontSize="18" IsReadOnly="True" Padding="8" Text="正在启动..."/>
-      <WrapPanel Margin="0,10,0,0"><Button Content="复制地址" Padding="14,7" Click="CopyAddress_Click"/><Button Content="重新生成连接码" Margin="10,0,0,0" Padding="14,7" Click="Restart_Click"/></WrapPanel>
+      <TextBlock Text="连接码模式" FontWeight="SemiBold" Margin="0,14,0,4"/>
+      <ComboBox x:Name="TokenModeBox" SelectedIndex="0" SelectionChanged="TokenModeBox_SelectionChanged" Padding="7">
+        <ComboBoxItem Content="自动变化（每次启动生成 8 位短码）"/>
+        <ComboBoxItem Content="固定不变（保存短码，下次继续使用）"/>
+        <ComboBoxItem Content="手动输入（4–16 位字母或数字）"/>
+      </ComboBox>
+      <TextBox x:Name="TokenInputBox" Visibility="Collapsed" IsEnabled="False" Margin="0,8,0,0" Padding="8" FontSize="15" MaxLength="16" ToolTip="输入 4–16 位英文字母或数字"/>
+      <WrapPanel Margin="0,12,0,0"><Button Content="复制地址" Padding="14,7" Click="CopyAddress_Click"/><Button Content="应用设置并重启服务" Margin="10,0,0,0" Padding="14,7" Click="Restart_Click"/></WrapPanel>
     </StackPanel></Border>
     <GroupBox Grid.Row="3" Header="运行状态" Padding="12"><TextBox x:Name="LogBox" IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" BorderThickness="0"/></GroupBox>
     <TextBlock Grid.Row="4" Margin="0,12,0,0" Foreground="Gray" Text="电脑接收目录：文档\iPhoneWiFiReceived    |    关闭窗口即可停止服务"/>
