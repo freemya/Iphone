@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Net;
@@ -16,7 +17,6 @@ namespace iPhoneWifiTransfer;
 
 public partial class MainWindow : Window
 {
-    private const string FirewallRuleName = "iPhone WiFi Transfer TCP 8765";
     private const int ServerPort = 8765;
     private readonly string _settingsPath = Path.Combine(AppContext.BaseDirectory, "settings.json");
     private readonly AppSettings _settings;
@@ -25,6 +25,7 @@ public partial class MainWindow : Window
     private string _token = "";
     private string _address = "";
     private string _receiveFolder;
+    private bool _isFinalClose;
 
     private sealed class AppSettings
     {
@@ -51,16 +52,28 @@ public partial class MainWindow : Window
         UpdateFolderDisplay();
 
         Loaded += async (_, _) => await StartServerAsync();
-        Closed += async (_, _) =>
+        Closing += async (_, e) =>
         {
-            if (_server is not null)
-            {
-                await _server.StopAsync();
-                await _server.DisposeAsync();
-                _server = null;
-            }
+            if (_isFinalClose) return;
+            e.Cancel = true;
+            IsEnabled = false;
 
-            await RemoveFirewallRuleAsync();
+            try
+            {
+                if (_server is not null)
+                {
+                    using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(8));
+                    try { await _server.StopAsync(timeout.Token); } catch { }
+                    try { await _server.DisposeAsync(); } catch { }
+                    _server = null;
+                }
+            }
+            finally
+            {
+                // The elevated guardian detects this process exit and removes the firewall rule.
+                _isFinalClose = true;
+                Close();
+            }
         };
     }
 
@@ -159,46 +172,6 @@ public partial class MainWindow : Window
         return parsed.ToString();
     }
 
-    private static async Task<int> RunNetshAsync(string arguments)
-    {
-        using var process = new Process
-        {
-            StartInfo = new ProcessStartInfo
-            {
-                FileName = "netsh.exe",
-                Arguments = arguments,
-                UseShellExecute = false,
-                CreateNoWindow = true,
-                RedirectStandardOutput = true,
-                RedirectStandardError = true
-            }
-        };
-        process.Start();
-        await process.WaitForExitAsync();
-        return process.ExitCode;
-    }
-
-    private static async Task RemoveFirewallRuleAsync()
-    {
-        try
-        {
-            await RunNetshAsync($"advfirewall firewall delete rule name=\"{FirewallRuleName}\"");
-        }
-        catch
-        {
-            // Best effort cleanup when Windows is shutting down.
-        }
-    }
-
-    private static async Task EnsureFirewallRuleAsync()
-    {
-        await RemoveFirewallRuleAsync();
-        var exitCode = await RunNetshAsync(
-            $"advfirewall firewall add rule name=\"{FirewallRuleName}\" dir=in action=allow protocol=TCP localport={ServerPort} remoteip=localsubnet profile=private");
-        if (exitCode != 0)
-            throw new InvalidOperationException("无法自动添加 Windows 防火墙规则。请允许本程序的管理员权限提示后重试。");
-    }
-
     private void UpdateFolderDisplay()
     {
         FolderPathBox.Text = _receiveFolder;
@@ -235,6 +208,10 @@ public partial class MainWindow : Window
             _token = ResolveToken();
             Directory.CreateDirectory(_receiveFolder);
             SaveSettings();
+
+            // Only the small guardian process is elevated; the file-transfer UI and server stay unelevated.
+            if (!await App.EnsureFirewallGuardianAsync())
+                throw new InvalidOperationException("未完成管理员授权，防火墙规则未能建立，服务没有启动。请重新启动程序并在 Windows 权限提示中选择“是”。");
 
             if (_server is not null)
             {
@@ -289,11 +266,10 @@ public partial class MainWindow : Window
 
             await app.StartAsync();
             _server = app;
-            await EnsureFirewallRuleAsync();
 
             _address = $"http://{ip}:{ServerPort}/?token={_token}";
             AddressBox.Text = _address;
-            LogBox.Text = $"服务已启动，端口 {ServerPort}。\r\n连接短码：{_token}\r\n接收目录：{_receiveFolder}\r\n\r\n防火墙局域网规则已开启；关闭软件时自动移除。\r\n请在 iPhone Safari 打开上方地址。";
+            LogBox.Text = $"服务已启动，端口 {ServerPort}。\r\n连接短码：{_token}\r\n接收目录：{_receiveFolder}\r\n\r\n主程序以普通权限运行；独立防火墙助手会在本程序退出或崩溃后自动清理规则。\r\n请在 iPhone Safari 打开上方地址。";
         }
         catch (Exception ex)
         {
