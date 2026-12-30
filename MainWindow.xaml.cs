@@ -264,7 +264,7 @@ public partial class MainWindow : Window
                     : Results.NotFound();
             });
 
-            await app.StartAsync();
+            MapChatApi(app);\n\n            await app.StartAsync();
             _server = app;
 
             _address = $"http://{ip}:{ServerPort}/?token={_token}";
