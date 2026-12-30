@@ -8,6 +8,7 @@ namespace iPhoneWifiTransfer;
 public partial class App : Application
 {
     private const string FirewallRuleName = "iPhone WiFi Transfer TCP 8765";
+    private const string LegacyFirewallRuleName = "iPhone WiFi Transfer";
     private const int ServerPort = 8765;
     private static Mutex? _singleInstanceMutex;
     private static bool _ownsMutex;
@@ -137,6 +138,13 @@ public partial class App : Application
             // This elevated process owns the rule and removes it even if the main app crashes.
             try { await RunNetshAsync($"advfirewall firewall delete rule name=\"{FirewallRuleName}\""); } catch { }
         }
+    }
+
+    private static async Task RemoveOwnedFirewallRulesAsync()
+    {
+        await RunNetshAsync($"advfirewall firewall delete rule name=\\"{FirewallRuleName}\\"");
+        // Also remove the rule name used by the earlier manual/legacy setup.
+        await RunNetshAsync($"advfirewall firewall delete rule name=\\"{LegacyFirewallRuleName}\\"");
     }
 
     private static async Task<int> RunNetshAsync(string arguments)
