@@ -17,7 +17,7 @@ jobs:
         with:
           dotnet-version: 8.0.x
       - name: Publish small framework-dependent single-file EXE
-        run: dotnet publish IPhoneWifiTransfer.csproj -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true -o publish
+        run: dotnet publish IPhoneWifiTransfer.csproj -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -o publish
       - name: Publish release asset
         shell: pwsh
         env:
