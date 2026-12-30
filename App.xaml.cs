@@ -109,7 +109,7 @@ public partial class App : Application
         var addCode = -1;
         try
         {
-            await RunNetshAsync($"advfirewall firewall delete rule name=\"{FirewallRuleName}\"");
+            await RemoveOwnedFirewallRulesAsync();
             addCode = await RunNetshAsync(
                 $"advfirewall firewall add rule name=\"{FirewallRuleName}\" dir=in action=allow protocol=TCP localport={ServerPort} remoteip=localsubnet profile=private");
             await File.WriteAllTextAsync(marker, addCode == 0 ? "OK" : $"ERROR:{addCode}");
@@ -136,7 +136,7 @@ public partial class App : Application
         finally
         {
             // This elevated process owns the rule and removes it even if the main app crashes.
-            try { await RunNetshAsync($"advfirewall firewall delete rule name=\"{FirewallRuleName}\""); } catch { }
+            try { await RemoveOwnedFirewallRulesAsync(); } catch { }
         }
     }
 
